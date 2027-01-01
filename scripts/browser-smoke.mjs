@@ -78,6 +78,16 @@ try {
     if (!fragment) throw new Error("Guide TOC missing: " + slug);
     await firstSection.click();
     assert(new URL(page.url()).hash === fragment, "Guide TOC link is broken: " + slug);
+
+    // Long search expressions may scroll inside <pre>, never the entire guide.
+    for (const width of [320, 360, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { viewport, documentWidth } = await page.evaluate(() => ({
+        viewport: document.documentElement.clientWidth,
+        documentWidth: document.documentElement.scrollWidth,
+      }));
+      assert(documentWidth <= viewport, `Guide overflow: ${slug} at ${width}px (${documentWidth} > ${viewport})`);
+    }
   }
 
   await page.setViewportSize({ width: 390, height: 844 });
